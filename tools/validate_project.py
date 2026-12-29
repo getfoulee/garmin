@@ -20,6 +20,8 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
+import render_contract_tests
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 IQ_NS = "http://www.garmin.com/xml/connectiq"
@@ -295,6 +297,23 @@ def check_published_ids() -> None:
         ok(f"identifiants publiés : {IDS_FILE}")
 
 
+def check_contract_tests() -> None:
+    """The watch's contract tests are the ones contract/cases describes."""
+    try:
+        current = render_contract_tests.is_current()
+    except (OSError, ValueError, KeyError) as exc:
+        fail(f"{render_contract_tests.CASES} illisible : {exc!r}", render_contract_tests.CASES)
+        return
+    if current:
+        ok(f"cas partagés : {render_contract_tests.OUTPUT} à jour")
+    else:
+        fail(
+            f"{render_contract_tests.OUTPUT} ne suit plus {render_contract_tests.CASES} : "
+            "relancer tools/render_contract_tests.py",
+            render_contract_tests.OUTPUT,
+        )
+
+
 # `resources-<suffix>` is not only a device folder: the SDK's own default.jungle
 # resolves the same prefix for language codes (`resources-fre`, and this app
 # declares <iq:language>fre</iq:language>) and for screen qualifiers
@@ -349,6 +368,7 @@ def main() -> int:
     check_sources()
     check_strings()
     check_published_ids()
+    check_contract_tests()
     check_no_key_material()
     check_orphan_resources(devices)
 
