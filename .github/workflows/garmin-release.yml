@@ -4,7 +4,7 @@ name: Garmin release
 # entry, to build the signed Connect IQ package (.iq) and attach it to a GitHub
 # release (issue #467). Garmin offers no upload API: the last step, uploading
 # the .iq on apps.garmin.com, stays in the browser. Procedure and the store
-# version to type in: FouleeConnectIQ/store/README.md.
+# version to type in: store/README.md.
 on:
   push:
     tags:
@@ -54,21 +54,19 @@ jobs:
       # On the manifest as committed: the production id is pinned there, and
       # a tag cut from a commit that fails CI never reaches the store.
       - name: Validate the project
-        run: FouleeConnectIQ/build.sh validate
+        run: ./build.sh validate
 
       # A beta is a separate store entry with its own id. The swap only ever
       # happens in this job's checkout, never in a commit. Both ids are read
-      # from the validator, which already pins them.
+      # from contract/app-ids.json, which the validator checks.
       - name: Point the manifest at the beta store entry
         if: steps.tag.outputs.channel == 'beta'
         run: |
           set -euo pipefail
-          validator=FouleeConnectIQ/tools/validate_project.py
-          production=$(sed -n 's/^PRODUCTION_APP_ID = "\([0-9a-f]\{32\}\)"$/\1/p' "$validator")
-          beta=$(sed -n 's/^BETA_APP_ID = "\([0-9a-f]\{32\}\)"$/\1/p' "$validator")
-          [ -n "$production" ] && [ -n "$beta" ] || { echo "::error::Identifiants introuvables dans $validator"; exit 1; }
-          sed -i "s/id=\"$production\"/id=\"$beta\"/" FouleeConnectIQ/manifest.xml
-          grep -q "id=\"$beta\"" FouleeConnectIQ/manifest.xml
+          production=$(jq -er .production.application contract/app-ids.json)
+          beta=$(jq -er .beta.application contract/app-ids.json)
+          sed -i "s/id=\"$production\"/id=\"$beta\"/" manifest.xml
+          grep -q "id=\"$beta\"" manifest.xml
 
       - name: Materialise the developer key
         env:
@@ -76,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${CIQ_DEVELOPER_KEY_BASE64:-}" ]; then
-            echo "::error title=Garmin release::Secret CIQ_DEVELOPER_KEY_BASE64 absent. Voir FouleeConnectIQ/store/README.md, § 1."
+            echo "::error title=Garmin release::Secret CIQ_DEVELOPER_KEY_BASE64 absent. Voir store/README.md, § 1."
             exit 1
           fi
           (umask 077 && echo "$CIQ_DEVELOPER_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/ciq.der")
@@ -87,8 +85,8 @@ jobs:
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
           set -euo pipefail
-          FouleeConnectIQ/build.sh package
-          mv FouleeConnectIQ/bin/foulee.iq "FouleeConnectIQ/bin/foulee-$VERSION.iq"
+          ./build.sh package
+          mv bin/foulee.iq "bin/foulee-$VERSION.iq"
 
       - name: Tidy the developer key
         if: always()
@@ -103,16 +101,15 @@ jobs:
           CHANNEL: ${{ steps.tag.outputs.channel }}
         run: |
           set -euo pipefail
-          package="FouleeConnectIQ/bin/foulee-$VERSION.iq"
+          package="bin/foulee-$VERSION.iq"
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" "$package" --clobber
           else
             prerelease=()
             [ "$CHANNEL" = beta ] && prerelease=(--prerelease)
-            # « Latest » stays on the app's release, which the site reads first.
-            gh release create "$GITHUB_REF_NAME" "$package" "${prerelease[@]}" --latest=false \
+            gh release create "$GITHUB_REF_NAME" "$package" "${prerelease[@]}" \
               --title "Garmin $VERSION ($CHANNEL)" \
-              --notes "Paquet Connect IQ $VERSION, entrée store « $CHANNEL ». À téléverser sur https://apps.garmin.com/developer/upload (FouleeConnectIQ/store/README.md)."
+              --notes "Paquet Connect IQ $VERSION, entrée store « $CHANNEL ». À téléverser sur https://apps.garmin.com/developer/upload (store/README.md)."
           fi
 
       - name: Summarise what is left to do by hand
@@ -132,5 +129,5 @@ jobs:
           1. Télécharger \`foulee-$VERSION.iq\` depuis la release.
           2. Le déposer sur https://apps.garmin.com/developer/upload, sur $entry.
           3. Saisir la version **$VERSION** dans le formulaire.
-          4. Pour une production : fiches et visuels depuis \`FouleeConnectIQ/store/\`.
+          4. Pour une production : fiches et visuels depuis \`store/\`.
           EOF

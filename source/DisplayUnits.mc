@@ -6,7 +6,7 @@ import Toybox.WatchUi;
 //! The units the app shows, which are the watch's own (#1674): miles, feet
 //! and yards on a watch set to statute units, each figure following its own
 //! setting. Only what is drawn changes: what is stored, recorded or sent to
-//! the iPhone stays metric (`docs/garmin-messages.md`). Connect IQ has no
+//! the iPhone stays metric (`contract/messages.md`). Connect IQ has no
 //! setting for a volume, so the water stays in millilitres.
 (:typecheck([disableBackgroundCheck, disableGlanceCheck]))
 module DisplayUnits {

@@ -10,7 +10,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - FouleeConnectIQ/tools/device_catalog.py
+      - tools/device_catalog.py
       - .github/workflows/garmin-devices.yml
 
 permissions:
@@ -35,5 +35,5 @@ jobs:
       - name: List the eligible devices
         run: |
           set -euo pipefail
-          FouleeConnectIQ/tools/device_catalog.py | tee -a "$GITHUB_STEP_SUMMARY"
-          FouleeConnectIQ/tools/device_catalog.py --json
+          ./tools/device_catalog.py | tee -a "$GITHUB_STEP_SUMMARY"
+          ./tools/device_catalog.py --json

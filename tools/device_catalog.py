@@ -16,7 +16,7 @@ lines for a script, and with `--write` updates the matrix itself:
 `<iq:products>`. `--from` reads `--json` lines saved from a workflow run
 instead of the profiles.
 
-    FouleeConnectIQ/tools/device_catalog.py [--devices DIR | --from FILE] [--json | --write]
+    tools/device_catalog.py [--devices DIR | --from FILE] [--json | --write]
 """
 
 from __future__ import annotations

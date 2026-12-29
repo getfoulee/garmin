@@ -1,0 +1,10 @@
+{
+  "production": {
+    "application": "859c7300a91149fdb6ce7e4453bfe59d",
+    "store": "8c11aa2c7fc74e3d8441b2771626cbc7"
+  },
+  "beta": {
+    "application": "a0d0785c31b84e24b4a30d6bfd950502",
+    "store": "83d23904ef5c472b8194bb607e05c6df"
+  }
+}

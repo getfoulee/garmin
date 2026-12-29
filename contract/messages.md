@@ -1,6 +1,6 @@
 # Messages entre l'app Garmin et l'iPhone
 
-L'app Connect IQ (`FouleeConnectIQ/`) et l'iPhone échangent des dictionnaires Connect IQ, pas du JSON : des clés courtes, des nombres, des chaînes, des booléens et des tableaux de nombres. Le lien BLE tourne autour de 1 ko/s.
+L'app Connect IQ (ce dépôt) et l'iPhone échangent des dictionnaires Connect IQ, pas du JSON : des clés courtes, des nombres, des chaînes, des booléens et des tableaux de nombres. Le lien BLE tourne autour de 1 ko/s.
 
 Chaque message porte deux clés communes (ADR 0009, D6) :
 
@@ -11,7 +11,7 @@ Dans un message accepté, un champ manquant ou mal typé vaut zéro (ou `false`,
 
 Tout ce qui est échangé est métrique, quelles que soient les unités réglées sur la montre ou sur l'iPhone : centimètres, mètres, millilitres. Les clés gardent leur nom (`distanceCm`, `distanceM`, `ascentM`, `descentM`, `ml`, `waterGoalML`, `glassML`). Chaque côté convertit à l'affichage seulement : la montre suit ses propres réglages d'unités (`DisplayUnits.mc`, #1674).
 
-Les tests figent ces clés des deux côtés : `FouleeDomainTests/Garmin*Tests.swift` et `FouleeConnectIQ/source/*Test.mc`.
+Les tests figent ces clés des deux côtés : `FouleeDomainTests/Garmin*Tests.swift` dans `getfoulee/foulee`, et `source/*Test.mc` ici.
 
 ## Montre → iPhone
 
@@ -29,7 +29,7 @@ Envoyé par le service d'arrière-plan quand les métriques bougent. Lu par `Gar
 | `day` | début de la journée locale de la montre, en secondes epoch (#473) |
 | `gen` | génération, qui n'avance que si les chiffres ont bougé |
 
-L'iPhone accepte aussi la v1, sans `t` ni `day`. Détails : `FouleeConnectIQ/README.md`, « Instantané transmis ».
+L'iPhone accepte aussi la v1, sans `t` ni `day`. Détails : [`docs/DEVELOPPEMENT.md`](../docs/DEVELOPPEMENT.md), « Instantané transmis ».
 
 ### `session` — la séance en cours (v2)
 

@@ -3,7 +3,7 @@
 # Build the Foulée Connect IQ app, locally or in CI.
 #
 # This script is the gate for the Monkey C code: CI runs `validate`, `build`
-# and `test` on every pull request (README.md, « Intégration continue »).
+# and `test` on every pull request (docs/DEVELOPPEMENT.md, « Intégration continue »).
 #
 #   ./build.sh validate           static checks, no SDK needed
 #   ./build.sh build [device…]    compile every device in the manifest
@@ -76,7 +76,7 @@ resolve_sdk() {
 resolve_key() {
     KEY="${CIQ_DEVELOPER_KEY:-$HOME/.garmin/foulee_developer_key.der}"
     # Never printed, never copied: monkeyc reads it straight from $HOME.
-    [ -f "$KEY" ] || die "clé développeur introuvable ($KEY). Voir README.md, « Prérequis »."
+    [ -f "$KEY" ] || die "clé développeur introuvable ($KEY). Voir docs/DEVELOPPEMENT.md, « Prérequis »."
 }
 
 # Device ids, in manifest order — the manifest stays the single source of truth.

@@ -1,0 +1,17 @@
+# Developer key (lives in $HOME/.garmin): never here
+*.pem
+*.der
+*.p12
+*.key
+
+# Build output
+/bin/
+*.prg
+*.prg.debug.xml
+*.iq
+
+# Local
+.env
+*.env.local
+__pycache__/
+.DS_Store

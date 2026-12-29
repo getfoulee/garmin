@@ -7,7 +7,7 @@ the store's hero image (`brew install librsvg`); this script only says what to
 render, at the sizes devices.json pins per device. Re-run it whenever the
 iPhone app icon or the device matrix changes, then commit:
 
-    FouleeConnectIQ/tools/render_icons.py
+    tools/render_icons.py
 
 The icons are grouped rather than written once per device (#472). Each screen
 family gets one folder (`resources-round-454x454`), at the icon size most of
@@ -28,9 +28,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from validate_project import ROOT, load_devices
 
-SOURCE = os.path.join(
-    os.path.dirname(ROOT), "Foulee/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png"
-)
+# The iPhone app's icon, copied from getfoulee/foulee: copy it again if it changes there.
+SOURCE = os.path.join(ROOT, "store/assets/app-icon-1024.png")
 
 # Connect IQ brand guidelines: 500 px for the listing, 128 px for the store
 # embedded on the watch (store/README.md § 2).
@@ -115,7 +114,7 @@ def plan(devices: dict[str, dict]) -> dict[str, int]:
 def render(tool: str, size: int, output: str) -> None:
     command = [tool, SOURCE, "-filter", "Lanczos", "-resize", f"{size}x{size}", *STRIP, output]
     subprocess.run(command, check=True)
-    print(f"  {os.path.relpath(output, os.path.dirname(ROOT))} ({size} px)")
+    print(f"  {os.path.relpath(output, ROOT)} ({size} px)")
 
 
 def render_mip(tool: str, output: str) -> None:
@@ -132,7 +131,7 @@ def render_mip(tool: str, output: str) -> None:
     background = max(counts, key=lambda fields: int(fields[0].rstrip(":")))[2]
     command = [*posterized, "-fill", MIP_BACKGROUND, "-opaque", background, "-type", "TrueColor", *STRIP, output]
     subprocess.run(command, check=True)
-    print(f"  {os.path.relpath(output, os.path.dirname(ROOT))} ({MIP_ICON_PX} px, fond {background} → {MIP_BACKGROUND})")
+    print(f"  {os.path.relpath(output, ROOT)} ({MIP_ICON_PX} px, fond {background} → {MIP_BACKGROUND})")
 
 
 def render_hero(tool: str, output: str) -> None:
@@ -143,7 +142,7 @@ def render_hero(tool: str, output: str) -> None:
     svg = HERO_SVG.replace("{icon}", base64.b64encode(icon).decode("ascii"))
     png = subprocess.run([librsvg(), "--format", "png"], input=svg.encode(), check=True, capture_output=True).stdout
     subprocess.run([tool, "png:-", *STRIP, output], input=png, check=True)
-    print(f"  {os.path.relpath(output, os.path.dirname(ROOT))} (1440 × 720)")
+    print(f"  {os.path.relpath(output, ROOT)} (1440 × 720)")
 
 
 def main() -> int:
@@ -161,7 +160,7 @@ def main() -> int:
                 shutil.rmtree(path)
                 print(f"  {entry}/ supprimé")
 
-    print(f"Rendu depuis {os.path.relpath(SOURCE, os.path.dirname(ROOT))}")
+    print(f"Rendu depuis {os.path.relpath(SOURCE, ROOT)}")
     for folder, size in sorted(folders.items()):
         drawables = os.path.join(ROOT, folder, "drawables")
         os.makedirs(drawables, exist_ok=True)

@@ -9,7 +9,7 @@ import Toybox.Lang;
 //!   A lost one is put right by the next.
 //!
 //! The keys are the contract with `GarminSessionSummary` and
-//! `GarminSessionState` on the phone, and `docs/garmin-messages.md` describes
+//! `GarminSessionState` on the phone, and `contract/messages.md` describes
 //! them. Version 2 (#748) names the sport with Connect IQ's own `sport` and
 //! `subSport` numbers, where version 1 sent « walking » or « running ».
 (:typecheck([disableBackgroundCheck, disableGlanceCheck]))

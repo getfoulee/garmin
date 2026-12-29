@@ -19,7 +19,7 @@ bilingue : le Connect IQ Store est mondial.
 ## 1. Fabriquer le paquet
 
 Par un tag, depuis la CI (workflow
-[`garmin-release.yml`](../../.github/workflows/garmin-release.yml)) :
+[`garmin-release.yml`](../.github/workflows/garmin-release.yml)) :
 
 ```sh
 git tag garmin-v1.0.0 && git push origin garmin-v1.0.0
@@ -109,9 +109,9 @@ les icônes de lancement de chaque appareil, par :
 tools/render_icons.py     # brew install imagemagick librsvg
 ```
 
-Le script part de `Foulee/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png`
-à la taille de chaque appareil. À relancer, puis committer, si l'icône iPhone
-change.
+Le script part de `assets/app-icon-1024.png`, copie de l'icône de l'app iPhone,
+à la taille de chaque appareil. Si l'icône iPhone change : la recopier,
+relancer le script, puis committer.
 Le rendu est reproductible : relancé sur une source inchangée, avec la même
 version d'ImageMagick, il ne modifie aucun fichier. Une autre version
 d'ImageMagick décale quelques pixels d'un niveau (0,2 % mesurés entre deux
@@ -206,8 +206,8 @@ avant de committer qu'aucune donnée personnelle n'apparaît à l'écran.
 
 Le SDK est explicite : une app beta a besoin d'un **identifiant d'application
 différent**, parce qu'elle occupe une entrée de store distincte. Il est réservé
-et épinglé dans [`tools/validate_project.py`](../tools/validate_project.py)
-(`BETA_APP_ID`).
+dans [`contract/app-ids.json`](../contract/app-ids.json) et vérifié par
+[`tools/validate_project.py`](../tools/validate_project.py).
 
 Un tag suffit :
 
@@ -225,8 +225,8 @@ Téléverser ensuite en cochant **Beta App**.
 
 Rien à changer côté iPhone : l'app écoute les deux identifiants
 (`GarminConnectIQConfiguration.watchApps`), donc une montre beta parle à
-n'importe quel build, TestFlight compris. L'identifiant beta y est épinglé
-contre `BETA_APP_ID` par `./build.sh validate`.
+n'importe quel build, TestFlight compris. Les identifiants des deux
+entrées sont dans [`contract/app-ids.json`](../contract/app-ids.json).
 
 La beta se met à jour autant de fois qu'on veut, ses URL ne sortent pas du
 compte, et ERA remonte ses plantages comme ceux d'une app publiée. C'est le

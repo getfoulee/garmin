@@ -2,10 +2,9 @@
 """Static checks on the Connect IQ project that need no Connect IQ SDK.
 
 CI compiles the app for every device in -w -l 3, failing on any warning
-(FouleeConnectIQ/README.md, "Intégration continue"): resources, launcher icons
+(docs/DEVELOPPEMENT.md, "Intégration continue"): resources, launcher icons
 and their sizes are the compiler's to check. This script runs first and in
-seconds, and keeps to what the compiler cannot see: the production app id, the
-iPhone listening to it, the API floor of the matrix, the manifest and
+seconds, and keeps to what the compiler cannot see: the published app ids, the API floor of the matrix, the manifest and
 devices.json declaring the same watches, translations, orphan resource folders
 and key material committed by mistake.
 
@@ -35,42 +34,33 @@ def load_devices() -> dict[str, dict]:
     with open(os.path.join(ROOT, DEVICES_FILE), encoding="utf-8") as handle:
         return {row["id"]: row for row in json.load(handle)}
 
-# The application id of the *production* store entry, the one the committed
-# manifest must carry. A beta build needs a different id (a beta app is a
-# separate store entry): garmin-release.yml swaps it in its own checkout only,
-# reading both values below. A manifest committed with the beta id would
-# silently point every later release at the beta entry — both ids are
-# well-formed UUIDs, so nothing else here would notice.
-# Read by garmin-release.yml too: keep it on one line, in this form.
-PRODUCTION_APP_ID = "859c7300a91149fdb6ce7e4453bfe59d"
+# The ids Garmin ties to the published app and to its beta, a separate store
+# entry. A manifest committed with the beta id would silently point every later
+# release at the beta entry; garmin-release.yml swaps it in its own checkout
+# only. The phones read the same file: a phone that listens to another id
+# receives nothing, without any error (foulee#465).
+IDS_FILE = "contract/app-ids.json"
 
-# The id reserved for the beta store entry (store/README.md § 5). Read by
-# garmin-release.yml for a beta tag: keep it on one line, in this form.
-BETA_APP_ID = "a0d0785c31b84e24b4a30d6bfd950502"
+# Pinned here too, against an accidental edit of the file: losing one of these
+# would cut the people who installed the app from its updates.
+PINNED_IDS = {
+    "production": {
+        "application": "859c7300a91149fdb6ce7e4453bfe59d",
+        "store": "8c11aa2c7fc74e3d8441b2771626cbc7",
+    },
+    "beta": {
+        "application": "a0d0785c31b84e24b4a30d6bfd950502",
+        "store": "83d23904ef5c472b8194bb607e05c6df",
+    },
+}
+PRODUCTION_APP_ID = PINNED_IDS["production"]["application"]
 
-# Where the iPhone app declares the watch apps it listens to. The phone only
-# receives messages from an app whose id it registered, and nothing at runtime
-# says when the two disagree: the snapshots are simply never delivered (#465).
 # The floor of the device matrix: every device runs Connect IQ 5.0.0 or later.
 # It also covers what the code needs: Application.Storage written from the
 # background (3.2.0, ObjectStoreAccessException before, #469), a watch-app
 # glance (4.0.0) and the session's ViewLoop (3.4.0). A manifest below it would
 # claim devices the app was never compiled or checked against.
 MIN_API_LEVEL = (5, 0, 0)
-
-COMPANION_CONFIG = "Foulee/Connectivity/GarminConnectIQClient.swift"
-COMPANION_IDS = {
-    "productionApplicationUUID": PRODUCTION_APP_ID,
-    "betaApplicationUUID": BETA_APP_ID,
-}
-
-# The store entries Garmin handed out at publication (#481): the SDK opens them
-# to install the watch app from the phone. Nothing else in the repository knows
-# them, so they are pinned here against an accidental edit.
-COMPANION_STORE_IDS = {
-    "productionStoreUUID": "8c11aa2c7fc74e3d8441b2771626cbc7",
-    "betaStoreUUID": "83d23904ef5c472b8194bb607e05c6df",
-}
 
 errors: list[str] = []
 notes: list[str] = []
@@ -124,8 +114,8 @@ def check_manifest() -> list[str]:
             f"« {PRODUCTION_APP_ID} ». Le manifeste committé garde l'identifiant de "
             "production : une beta passe par un tag garmin-vX.Y.Z-betaN, qui fait "
             "le remplacement dans la CI (store/README.md § 5). Si l'identifiant "
-            "de production a réellement changé, mettre PRODUCTION_APP_ID à jour "
-            "dans tools/validate_project.py.",
+            "de production a réellement changé, mettre les identifiants à jour "
+            "dans contract/app-ids.json et tools/validate_project.py.",
             "manifest.xml",
         )
     else:
@@ -263,19 +253,16 @@ def check_sources() -> None:
         ok(f"{len(modules)} modules Monkey C")
 
 
-# Anything that can carry a private key or a signing identity. The Connect IQ
-# developer key is a .der, but the repository also holds Apple signing material,
-# and an all-clear that only knew about .der would be read as covering both.
+# Anything that can carry a private key or a signing identity.
 KEY_EXTENSIONS = (".der", ".pem", ".p12", ".key", ".p8", ".pfx", ".jks", ".keystore")
 
 
 def check_no_key_material() -> None:
     """A developer key in the tree would be a publishing-identity leak.
 
-    Scans the whole repository, not just this project: CI checks out everything,
-    and an all-clear scoped to FouleeConnectIQ/ would read as repository-wide.
+    Scans the whole repository.
     """
-    scan_root = os.path.dirname(ROOT)
+    scan_root = ROOT
     leaked = []
     for directory, dirs, files in os.walk(scan_root):
         # Prune by path component — a substring test on ".git" also skips
@@ -294,37 +281,18 @@ def check_no_key_material() -> None:
         ok("aucun matériel de clé dans le dépôt")
 
 
-def check_companion_ids() -> None:
-    """The iPhone app must listen to the ids the watch app is packaged with."""
-    path = os.path.join(os.path.dirname(ROOT), COMPANION_CONFIG)
+def check_published_ids() -> None:
+    """contract/app-ids.json, which the phones read, holds the pinned ids."""
     try:
-        with open(path, encoding="utf-8") as handle:
-            content = handle.read()
-    except OSError as exc:
-        fail(f"lecture impossible de {COMPANION_CONFIG} : {exc}")
+        with open(os.path.join(ROOT, IDS_FILE), encoding="utf-8") as handle:
+            declared = json.load(handle)
+    except (OSError, ValueError) as exc:
+        fail(f"{IDS_FILE} illisible : {exc}", IDS_FILE)
         return
-
-    for name, expected in COMPANION_IDS.items():
-        check_companion_id(
-            content, name, expected, "l'app montre est empaquetée sous", "l'iPhone ne recevrait rien d'elle"
-        )
-    for name, expected in COMPANION_STORE_IDS.items():
-        check_companion_id(
-            content, name, expected, "la fiche store est", "le téléphone ouvrirait une autre fiche"
-        )
-
-
-def check_companion_id(content: str, name: str, expected: str, truth: str, consequence: str) -> None:
-    """Compare one `UUID(uuidString:)` literal of the companion config to its pinned value."""
-    match = re.search(rf'\b{name}\s*=\s*UUID\(uuidString:\s*"([^"]*)"\)', content)
-    if match is None:
-        fail(f"{COMPANION_CONFIG} : « {name} » introuvable")
-        return
-    declared = match.group(1).replace("-", "").lower()
-    if declared != expected:
-        fail(f"{COMPANION_CONFIG} : {name} vaut « {match.group(1)} », {truth} « {expected} » — {consequence}")
+    if declared != PINNED_IDS:
+        fail(f"{IDS_FILE} ne correspond plus aux identifiants publiés, épinglés dans {os.path.basename(__file__)}", IDS_FILE)
     else:
-        ok(f"{name} ({expected})")
+        ok(f"identifiants publiés : {IDS_FILE}")
 
 
 # `resources-<suffix>` is not only a device folder: the SDK's own default.jungle
@@ -380,7 +348,7 @@ def main() -> int:
     check_jungle()
     check_sources()
     check_strings()
-    check_companion_ids()
+    check_published_ids()
     check_no_key_material()
     check_orphan_resources(devices)
 
