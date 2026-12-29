@@ -141,19 +141,28 @@ Le service d'arrière-plan se déclenche à la main via le menu **Simulation →
 "$SDK/bin/monkeydo" bin/foulee-test-venu2.prg venu2 -t
 ```
 
-Cinq tests couvrent l'assemblage de l'instantané à partir d'une structure `info` injectée (`FakeActivityInfo`), les champs absents ou nuls, la stabilité de la génération entre deux essais, la coercition des compteurs et le formatage français.
+Sous Linux avec Docker, une seule commande compile et exécute les tests, sans écran :
 
-`monkeydo` a besoin du simulateur, donc ce n'est pas headless au sens strict, mais tout se pilote depuis le terminal.
+```sh
+./build.sh run-tests
+```
+
+Le simulateur tourne alors dans un conteneur ([`tools/simulator`](../tools/simulator)), avec le SDK, les profils et les polices de la machine. Il faut les polices de la montre : `connect-iq-sdk-manager device download --device venu2 --include-fonts`. La commande échoue si un test échoue, ou si le nombre de tests exécutés n'est pas celui des sources.
 
 ## Intégration continue
 
-Deux jobs de [`ci.yml`](../.github/workflows/ci.yml), sur chaque PR et sur `main`.
+Trois jobs de [`ci.yml`](../.github/workflows/ci.yml), sur chaque PR et sur `main`.
 
-### `Connect IQ build` : la compilation
+`Validate` fait les contrôles statiques, sans SDK.
+
+### `Tests` : les tests unitaires
+
+Il exécute les tests dans le simulateur avec `./build.sh run-tests`, sur une Venu 2.
+
+### `Build` : la compilation
 
 Il compile tous les appareils du manifeste avec `./build.sh build` (donc en
-`-w -l 3`, sans aucun avertissement toléré),
-puis la version de tests unitaires avec `./build.sh test`. Il signe avec une
+`-w -l 3`, sans aucun avertissement toléré). Il signe avec une
 clé jetable générée pour le job : compiler demande une clé, pas *la* clé, qui
 ne sert qu'au paquet du store.
 

@@ -26,8 +26,7 @@ jobs:
       - run: ./build.sh validate
 
   build:
-    # Every device of the manifest, in -w -l 3, failing on any warning, then
-    # the unit-test build.
+    # Every device of the manifest, in -w -l 3, failing on any warning.
     name: Build
     runs-on: ubuntu-24.04
     # Garmin's servers are outside our control: a stalled download must fail
@@ -55,11 +54,6 @@ jobs:
           CIQ_DEVELOPER_KEY: ${{ runner.temp }}/ci_key.der
         run: ./build.sh build
 
-      - name: Compile the unit-test build
-        env:
-          CIQ_DEVELOPER_KEY: ${{ runner.temp }}/ci_key.der
-        run: ./build.sh test
-
       - name: Upload the compiler logs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -67,3 +61,28 @@ jobs:
           name: connectiq-logs
           path: bin/logs
           if-no-files-found: ignore
+
+  tests:
+    # The unit tests, run in Garmin's simulator (tools/simulator).
+    name: Tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/prepare-connectiq
+        with:
+          sdk-token: ${{ secrets.CIQ_SDK_TOKEN_BASE64 }}
+          agreement-hash: ${{ vars.CIQ_AGREEMENT_HASH }}
+
+      - name: Generate a throwaway developer key
+        run: |
+          set -euo pipefail
+          openssl genrsa -out "$RUNNER_TEMP/ci_key.pem" 4096 2>/dev/null
+          openssl pkcs8 -topk8 -inform PEM -outform DER -nocrypt \
+            -in "$RUNNER_TEMP/ci_key.pem" -out "$RUNNER_TEMP/ci_key.der"
+
+      - name: Run the unit tests
+        env:
+          CIQ_DEVELOPER_KEY: ${{ runner.temp }}/ci_key.der
+        run: ./build.sh run-tests

@@ -202,6 +202,16 @@ avant de committer qu'aucune donnée personnelle n'apparaît à l'écran.
    publiquement mais **reste téléchargeable par son auteur** — c'est le moyen
    de la tester sur une montre réelle avant publication.
 
+### Mettre à jour une app déjà en ligne
+
+Pas par le lien ci-dessus : il crée une nouvelle app, et refuse le paquet
+(« The manifest app ID is already in use by another app »).
+
+1. <https://apps-developer.garmin.com> → la fiche de l'app (production ou beta).
+2. **Upload New Version**, déposer le `.iq` de la release GitHub, saisir la
+   version du tag.
+3. Écrire les nouveautés, en français et en anglais.
+
 ## 5. Canal beta
 
 Le SDK est explicite : une app beta a besoin d'un **identifiant d'application
