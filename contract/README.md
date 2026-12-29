@@ -36,8 +36,7 @@ The watch's tests are written from the cases, since Monkey C cannot read a JSON 
 tools/render_contract_tests.py   # after any change in cases/
 ```
 
-`./build.sh validate` fails when they no longer match. CI compiles them but does not run them: that
-takes the simulator (see [`docs/DEVELOPPEMENT.md`](../docs/DEVELOPPEMENT.md)).
+`./build.sh validate` fails when they no longer match, and CI runs them in Garmin's simulator.
 
 ## Changing a message
 

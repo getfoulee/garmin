@@ -42,8 +42,9 @@ runs:
         path: |
           ~/.Garmin/ConnectIQ/Sdks
           ~/.Garmin/ConnectIQ/Devices
+          ~/.Garmin/ConnectIQ/Fonts
           ~/.Garmin/ConnectIQ/current-sdk.cfg
-        key: ciq-sdk-9.3.0-${{ hashFiles('manifest.xml') }}
+        key: ciq-sdk-9.3.0-fonts-${{ hashFiles('manifest.xml') }}
 
     - name: Download the SDK and the device profiles
       if: steps.sdk-cache.outputs.cache-hit != 'true'
@@ -55,6 +56,9 @@ runs:
         CIQ_SDK_TOKEN_BASE64: ${{ inputs.sdk-token }}
         CIQ_AGREEMENT_HASH: ${{ inputs.agreement-hash }}
         ALL_DEVICES: ${{ inputs.all-devices }}
+        # The watch the unit tests run on: its fonts, without which the
+        # simulator draws no text.
+        SIMULATOR_DEVICE: venu2
       run: |
         set -euo pipefail
         if [ -z "${CIQ_SDK_TOKEN_BASE64:-}" ] || [ -z "${CIQ_AGREEMENT_HASH:-}" ]; then
@@ -83,7 +87,8 @@ runs:
         else
           selection=(--manifest manifest.xml)
         fi
-        if ! "$manager" device download "${selection[@]}"; then
+        if ! "$manager" device download "${selection[@]}" \
+          || ! "$manager" device download --device "$SIMULATOR_DEVICE" --include-fonts; then
           echo "::error title=Connect IQ::Téléchargement des profils refusé. Jeton Garmin expiré ? Relancer « connect-iq-sdk-manager login » et mettre à jour CIQ_SDK_TOKEN_BASE64 (docs/DEVELOPPEMENT.md)."
           exit 1
         fi

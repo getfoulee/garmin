@@ -30,7 +30,7 @@ docs/        development guide and decisions (French)
 ```sh
 ./build.sh validate   # static checks, needs only Python
 ./build.sh build      # every device of the manifest, needs the Connect IQ SDK
-./build.sh test       # unit-test build, to run in the simulator
+./build.sh run-tests  # unit tests in the simulator, without a screen (Linux, Docker)
 ```
 
 SDK, developer key, simulator and CI: [docs/DEVELOPPEMENT.md](docs/DEVELOPPEMENT.md).

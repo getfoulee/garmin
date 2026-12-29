@@ -109,7 +109,7 @@ jobs:
             [ "$CHANNEL" = beta ] && prerelease=(--prerelease)
             gh release create "$GITHUB_REF_NAME" "$package" "${prerelease[@]}" \
               --title "Garmin $VERSION ($CHANNEL)" \
-              --notes "Paquet Connect IQ $VERSION, entrée store « $CHANNEL ». À téléverser sur https://apps.garmin.com/developer/upload (store/README.md)."
+              --notes "Paquet Connect IQ $VERSION, entrée store « $CHANNEL ». À téléverser sur https://apps-developer.garmin.com, fiche de l'app, « Upload New Version » (store/README.md)."
           fi
 
       - name: Summarise what is left to do by hand
@@ -127,7 +127,7 @@ jobs:
           Reste à faire dans le navigateur (Garmin n'offre pas d'API de dépôt) :
 
           1. Télécharger \`foulee-$VERSION.iq\` depuis la release.
-          2. Le déposer sur https://apps.garmin.com/developer/upload, sur $entry.
+          2. Le déposer sur https://apps-developer.garmin.com : $entry, « Upload New Version ».
           3. Saisir la version **$VERSION** dans le formulaire.
           4. Pour une production : fiches et visuels depuis \`store/\`.
           EOF

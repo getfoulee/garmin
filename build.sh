@@ -8,6 +8,7 @@
 #   ./build.sh validate           static checks, no SDK needed
 #   ./build.sh build [device…]    compile every device in the manifest
 #   ./build.sh test [device]      compile the unit-test build (default: venu2)
+#   ./build.sh run-tests [device] compile it and run it, without a screen (Linux, Docker)
 #   ./build.sh package            build the .iq bundle for the store
 #
 # Overridable:
@@ -161,6 +162,35 @@ Pour exécuter les tests, le simulateur doit tourner (interface graphique) :
 EOF
 }
 
+# How many tests the sources hold: `(:test)` on the line before a function.
+count_tests() {
+    awk 'marked && /^function / { count++ } { marked = /^\(:test\)/ } END { print count + 0 }' source/*Test.mc
+}
+
+# The simulator in a container, with the SDK, the device profiles and the fonts
+# of this machine mounted read-only at the same paths: both find them from $HOME.
+# Not with `--network none`: the simulator then starts but never runs a test.
+cmd_run_tests() {
+    local device="${1:-venu2}"
+    local garmin="$HOME/.Garmin/ConnectIQ"
+    [ "$(uname)" = Linux ] || die "run-tests demande Linux et Docker. Ailleurs : docs/DEVELOPPEMENT.md, « Tests unitaires »."
+    [ -d "$garmin/Fonts" ] || die "polices du simulateur absentes (connect-iq-sdk-manager device download --include-fonts)."
+
+    mkdir -p "$OUT_DIR" "$LOG_DIR"
+    echo "Compilation des tests unitaires"
+    compile_one "$device" "$OUT_DIR/foulee-test-$device.prg" --unit-test
+
+    docker build --quiet --tag foulee-simulator tools/simulator
+    docker run --rm --init \
+        --env "HOME=$HOME" \
+        --volume "$SDK:$SDK:ro" \
+        --volume "$garmin/Devices:$garmin/Devices:ro" \
+        --volume "$garmin/Fonts:$garmin/Fonts:ro" \
+        --volume "$HERE:$HERE:ro" \
+        foulee-simulator \
+        "$HERE/tools/simulator/run_tests.sh" "$SDK" "$OUT_DIR/foulee-test-$device.prg" "$device" "$(count_tests)"
+}
+
 cmd_package() {
     mkdir -p "$OUT_DIR" "$LOG_DIR"
     local output="$OUT_DIR/foulee.iq"
@@ -188,7 +218,7 @@ cmd_package() {
 
     echo "  $output ($(wc -c <"$output" | tr -d ' ') octets)"
     echo
-    echo "À téléverser sur https://apps.garmin.com/developer/upload"
+    echo "À téléverser sur https://apps-developer.garmin.com (Upload New Version)"
     echo "Fiche store et procédure : store/README.md"
 }
 
@@ -205,11 +235,11 @@ main() {
         validate)
             cmd_validate
             ;;
-        build | test | package)
+        build | test | run-tests | package)
             resolve_java
             resolve_sdk
             resolve_key
-            "cmd_$command" "$@"
+            "cmd_${command//-/_}" "$@"
             ;;
         -h | --help | help)
             usage
