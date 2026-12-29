@@ -169,7 +169,6 @@ count_tests() {
 
 # The simulator in a container, with the SDK, the device profiles and the fonts
 # of this machine mounted read-only at the same paths: both find them from $HOME.
-# Not with `--network none`: the simulator then starts but never runs a test.
 cmd_run_tests() {
     local device="${1:-venu2}"
     local garmin="$HOME/.Garmin/ConnectIQ"
@@ -181,7 +180,7 @@ cmd_run_tests() {
     compile_one "$device" "$OUT_DIR/foulee-test-$device.prg" --unit-test
 
     docker build --quiet --tag foulee-simulator tools/simulator
-    docker run --rm --init \
+    docker run --rm --init --network none \
         --env "HOME=$HOME" \
         --volume "$SDK:$SDK:ro" \
         --volume "$garmin/Devices:$garmin/Devices:ro" \

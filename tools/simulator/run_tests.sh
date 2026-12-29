@@ -24,7 +24,7 @@ passed() {
 for attempt in $(seq "$ATTEMPTS"); do
     # A new simulator each time: it keeps the last app loaded, and monkeydo
     # then hangs.
-    "$SDK/bin/simulator" >/tmp/simulator.log 2>&1 &
+    LD_PRELOAD=/usr/local/lib/dialogs.so "$SDK/bin/simulator" >/tmp/simulator.log 2>&1 &
     simulator=$!
     sleep $((5 * attempt))
 
