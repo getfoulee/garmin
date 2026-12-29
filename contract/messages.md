@@ -11,7 +11,7 @@ Dans un message accepté, un champ manquant ou mal typé vaut zéro (ou `false`,
 
 Tout ce qui est échangé est métrique, quelles que soient les unités réglées sur la montre ou sur l'iPhone : centimètres, mètres, millilitres. Les clés gardent leur nom (`distanceCm`, `distanceM`, `ascentM`, `descentM`, `ml`, `waterGoalML`, `glassML`). Chaque côté convertit à l'affichage seulement : la montre suit ses propres réglages d'unités (`DisplayUnits.mc`, #1674).
 
-Les tests figent ces clés des deux côtés : `FouleeDomainTests/Garmin*Tests.swift` dans `getfoulee/foulee`, et `source/*Test.mc` ici.
+Les cas de [`cases/`](cases) disent la même chose en données, pour les tests de chaque app. D'autres tests figent aussi ces clés des deux côtés : `FouleeDomainTests/Garmin*Tests.swift` dans `getfoulee/foulee`, et `source/*Test.mc` ici.
 
 ## Montre → iPhone
 
