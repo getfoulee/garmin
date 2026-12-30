@@ -42,4 +42,5 @@ tools/render_contract_tests.py   # after any change in cases/
 
 1. Change `messages.md` and the cases here, then the watch.
 2. Copy the cases to the iPhone and Android repositories and make them pass there.
+   Until then, an issue opened here by the `Contract copies` workflow lists the files that differ.
 3. Release the phones first when the watch sends a new version: an older phone refuses it.
