@@ -79,18 +79,16 @@ function sessionMileAlertFiresOnceAtTheBoundary(logger as Logger) as Boolean {
 
 (:test)
 function sessionElevationShowsWhatWasMeasured(logger as Logger) as Boolean {
-    Test.assert("D+ 120 m · D- 115 m".equals(SessionMath.elevation(120, 115, false)));
-    Test.assert("D+ 120 m".equals(SessionMath.elevation(120, 0, false)));
-    Test.assert("D- 40 m".equals(SessionMath.elevation(0, 40, false)));
-    Test.assert(SessionMath.elevation(0, 0, false) == null);
+    Test.assertEqual(SessionMath.elevation(120, false) as Object, "120 m");
+    Test.assert(SessionMath.elevation(0, false) == null);
     return true;
 }
 
 (:test)
 function sessionElevationReadsInFeet(logger as Logger) as Boolean {
-    Test.assert("D+ 394 ft · D- 377 ft".equals(SessionMath.elevation(120, 115, true)));
-    Test.assert("D- 3 ft".equals(SessionMath.elevation(0, 1, true)));
-    Test.assert(SessionMath.elevation(0, 0, true) == null);
+    Test.assertEqual(SessionMath.elevation(120, true) as Object, "394 ft");
+    Test.assertEqual(SessionMath.elevation(1, true) as Object, "3 ft");
+    Test.assert(SessionMath.elevation(0, true) == null);
     return true;
 }
 

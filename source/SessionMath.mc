@@ -87,23 +87,13 @@ module SessionMath {
         return now > before ? now : 0;
     }
 
-    //! "D+ 120 m · D- 115 m" from metres, "D+ 394 ft · D- 377 ft" when
-    //! `feet`, either half left out under a metre, or null when neither was
-    //! measured (#536): absent, not "D+ 0 m". Letters rather than arrows,
-    //! which not every device's system font draws.
-    function elevation(ascent as Number, descent as Number, feet as Boolean) as String? {
-        var parts = [] as Array<String>;
-        var unit = feet ? "ft" : "m";
-        if (ascent >= 1) {
-            parts.add(Lang.format("D+ $1$ $2$", [feet ? DisplayUnits.feet(ascent) : ascent, unit]));
-        }
-        if (descent >= 1) {
-            parts.add(Lang.format("D- $1$ $2$", [feet ? DisplayUnits.feet(descent) : descent, unit]));
-        }
-        if (parts.size() == 0) {
+    //! "120 m" climbed or descended, "394 ft" when `feet`, or null under a
+    //! metre (#536): absent, not "0 m".
+    function elevation(meters as Number, feet as Boolean) as String? {
+        if (meters < 1) {
             return null;
         }
-        return parts.size() == 1 ? parts[0] : parts[0] + " · " + parts[1];
+        return feet ? DisplayUnits.feet(meters) + " ft" : meters + " m";
     }
 
     //! The steps taken during the session, from the day's counter read at the

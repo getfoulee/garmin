@@ -23,12 +23,6 @@ module HomeFormat {
         return Lang.format(WatchUi.loadResource($.Rez.Strings.StreakDays) as String, [days]);
     }
 
-    //! "8 421 / 10 000 pas", or "8 421 pas" before the first sync.
-    function steps(value as Number, goal as Number) as String {
-        return progress(value, goal, SnapshotFormat.thousandsSeparator()) + " "
-            + WatchUi.loadResource($.Rez.Strings.UnitSteps);
-    }
-
     //! "47 / 30 min", or "47 min d'activité" before the first sync.
     function minutes(value as Number, goal as Number) as String {
         if (goal <= 0) {

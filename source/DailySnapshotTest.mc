@@ -1,3 +1,4 @@
+import Toybox.Application.Storage;
 import Toybox.Lang;
 import Toybox.Test;
 
@@ -140,5 +141,26 @@ function englishFormattingIsReadable(logger as Logger) as Boolean {
     Test.assertEqual(SnapshotFormat.kilometers(99, "."), "0.0");
 
     logger.debug("english separators ok");
+    return true;
+}
+
+(:test)
+function snapshotIsWrittenOnlyWhenItMoved(logger as Logger) as Boolean {
+    var metrics = [100, 200, 3, 1, 50] as Array<Number>;
+    Storage.deleteValue(SnapshotStore.KEY_METRICS);
+    Storage.deleteValue(SnapshotStore.KEY_GENERATION);
+    Test.assertEqual(SnapshotStore.advance(metrics), 1);
+
+    // A Float reads as the same generation, and would come back a Number had
+    // it been written again.
+    Storage.setValue(SnapshotStore.KEY_GENERATION, 1.0);
+    Test.assertEqual(SnapshotStore.advance(metrics), 1);
+    Test.assert(Storage.getValue(SnapshotStore.KEY_GENERATION) instanceof Lang.Float);
+
+    Test.assertEqual(SnapshotStore.advance([101, 200, 3, 1, 50] as Array<Number>), 2);
+    Test.assert(Storage.getValue(SnapshotStore.KEY_GENERATION) instanceof Lang.Number);
+
+    Storage.deleteValue(SnapshotStore.KEY_METRICS);
+    Storage.deleteValue(SnapshotStore.KEY_GENERATION);
     return true;
 }
