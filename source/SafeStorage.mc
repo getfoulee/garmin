@@ -6,6 +6,8 @@ import Toybox.Lang;
 //! at the end of a session, that lost the session (foulee#782). It does not
 //! help with a value of tens of kilobytes, which runs out of memory instead,
 //! and that nothing catches: what is written must stay small.
+//!
+//! No test covers a refusal: the simulator never runs out of Storage.
 (:background :glance)
 module SafeStorage {
 

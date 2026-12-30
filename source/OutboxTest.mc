@@ -95,30 +95,3 @@ function outboxDropsTheMessageSentAndNoOther(logger as Logger) as Boolean {
     Test.assert(Outbox.peek() == null);
     return true;
 }
-
-(:test)
-function outboxSurvivesAFullStorage(logger as Logger) as Boolean {
-    Storage.deleteValue(Outbox.KEY_MESSAGES);
-    var filler = [] as Array<Number>;
-    for (var i = 0; i < 1000; i += 1) {
-        filler.add(i);
-    }
-    var written = 0;
-    while (written < 200 && SafeStorage.set("filler" + written, filler as Storage.ValueType)) {
-        written += 1;
-    }
-    logger.debug("fillers: " + written);
-
-    // Would throw, and close the app, without SafeStorage.
-    Outbox.enqueue(OutboxFixture.summary(1));
-    Outbox.enqueue(OutboxFixture.summary(2));
-    var kept = Outbox.load().size();
-
-    for (var i = 0; i < written; i += 1) {
-        Storage.deleteValue("filler" + i);
-    }
-    Storage.deleteValue(Outbox.KEY_MESSAGES);
-    Test.assertMessage(written < 200, "Storage never filled up");
-    logger.debug("kept: " + kept);
-    return true;
-}
