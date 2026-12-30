@@ -153,7 +153,7 @@ function deliverOutbox(next as (Method() as Void)?) as Boolean {
         return false;
     }
     try {
-        Communications.transmit(message as Communications.TransmitType, null, new $.OutboxListener(message, next));
+        Communications.transmit(message as Communications.TransmitType, null, new $.OutboxListener(message as Outbox.Message, next));
     } catch (ex) {
         return false;
     }
