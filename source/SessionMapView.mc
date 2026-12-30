@@ -18,6 +18,9 @@ class SessionMapView extends WatchUi.MapTrackView {
 
     private var _recorder as SessionRecorder;
     private var _refresh as Timer.Timer?;
+    //! The size of the route drawn, or -1 when none is: a route only ever
+    //! grows, or is halved, so a new size is a new route.
+    private var _drawn as Number = -1;
 
     function initialize(recorder as SessionRecorder) {
         MapTrackView.initialize();
@@ -26,6 +29,7 @@ class SessionMapView extends WatchUi.MapTrackView {
     }
 
     function onShow() as Void {
+        _drawn = -1;
         drawRoute();
         var refresh = new Timer.Timer();
         refresh.start(method(:drawRoute), $.MAP_ROUTE_REFRESH_MS, true);
@@ -41,8 +45,13 @@ class SessionMapView extends WatchUi.MapTrackView {
     }
 
     function drawRoute() as Void {
+        var route = _recorder.routeSoFar();
+        if (route.size() == _drawn) {
+            return;
+        }
+        _drawn = route.size();
         clear();
-        var points = RouteMath.thin(_recorder.routeSoFar(), RouteMath.MAX_POINTS * 2);
+        var points = RouteMath.thin(route, RouteMath.MAX_POINTS * 2);
         if (points.size() < 4) {
             return;
         }

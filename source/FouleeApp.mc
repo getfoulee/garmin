@@ -16,6 +16,10 @@ class FouleeApp extends Application.AppBase {
     //! starts and stops the same class, without any session code loaded.
     private var _hasViews as Boolean = false;
 
+    //! The home, told when the phone sends a new state.
+    (:typecheck([disableBackgroundCheck, disableGlanceCheck]))
+    private var _home as FouleeView?;
+
     function initialize() {
         AppBase.initialize();
     }
@@ -37,7 +41,9 @@ class FouleeApp extends Application.AppBase {
         listenToPhone();
         Outbox.shrink();
         ComplicationFeed.publish();
-        return [new $.FouleeView(), new $.HomeDelegate()];
+        var home = new $.FouleeView();
+        _home = home;
+        return [home, new $.HomeDelegate()];
     }
 
     //! The phone's state (ADR 0009, D5): straight to the open app, which
@@ -63,6 +69,10 @@ class FouleeApp extends Application.AppBase {
         }
         if (PhoneSync.receive(message.data)) {
             ComplicationFeed.publish();
+            var home = _home;
+            if (home != null) {
+                home.loadSync();
+            }
             WatchUi.requestUpdate();
         }
     }

@@ -18,11 +18,42 @@ class FouleeView extends WatchUi.View {
     //! Runs only while the view is shown, so it never outlives the screen.
     private var _refresh as Timer.Timer?;
 
+    //! What does not change from one redraw to the next.
+    private var _isRound as Boolean = false;
+    private var _text as HomeText?;
+    private var _sync as Dictionary<String, Number or Boolean or String>?;
+    //! The streak alone, or the two lines that say where it comes from.
+    private var _streak as String?;
+    private var _hint as Array<String> = [] as Array<String>;
+
     function initialize() {
         View.initialize();
     }
 
+    function onLayout(dc as Dc) as Void {
+        _isRound = System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
+    }
+
+    //! Reads the phone's last state again: when the home shows, and when the
+    //! phone sends one with the app open.
+    function loadSync() as Void {
+        var sync = PhoneSync.load();
+        _sync = sync;
+        if (sync != null) {
+            _streak = HomeFormat.streak(sync["streak"] as Number);
+            _hint = [] as Array<String>;
+        } else {
+            _streak = null;
+            _hint = [
+                WatchUi.loadResource($.Rez.Strings.SyncHintTop) as String,
+                WatchUi.loadResource($.Rez.Strings.SyncHintBottom) as String
+            ] as Array<String>;
+        }
+    }
+
     function onShow() as Void {
+        _text = new $.HomeText();
+        loadSync();
         var refresh = new Timer.Timer();
         refresh.start(method(:requestRefresh), $.VIEW_REFRESH_MS, true);
         _refresh = refresh;
@@ -44,65 +75,58 @@ class FouleeView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
 
+        var text = _text;
+        if (text == null) {
+            return;
+        }
         var metrics = DailySnapshot.readMetrics($.readActivityInfo());
-        var sync = PhoneSync.load();
-        var stepsGoal = 0;
-        var minutesGoal = 0;
+        var sync = _sync;
+        var stepsGoal = sync != null ? sync["stepsGoal"] as Number : 0;
+        var minutesGoal = sync != null ? sync["minutesGoal"] as Number : 0;
 
-        if (sync != null) {
-            stepsGoal = sync["stepsGoal"] as Number;
-            minutesGoal = sync["minutesGoal"] as Number;
-            drawLine(dc, 20, Graphics.FONT_SMALL, MetricPalette.STREAK,
-                HomeFormat.streak(sync["streak"] as Number), null);
+        var streak = _streak;
+        if (streak != null) {
+            drawLine(dc, 20, Graphics.FONT_SMALL, MetricPalette.STREAK, streak);
         } else {
             // Never synced: a streak of zero would be a lie, so say where it
             // comes from instead.
-            drawLine(dc, 14, Graphics.FONT_XTINY, MetricPalette.SECONDARY,
-                WatchUi.loadResource($.Rez.Strings.SyncHintTop) as String, null);
-            drawLine(dc, 24, Graphics.FONT_XTINY, MetricPalette.SECONDARY,
-                WatchUi.loadResource($.Rez.Strings.SyncHintBottom) as String, null);
+            for (var i = 0; i < _hint.size(); i += 1) {
+                drawLine(dc, 14 + 10 * i, Graphics.FONT_XTINY, MetricPalette.SECONDARY, _hint[i]);
+            }
         }
 
         var steps = metrics[DailySnapshot.METRIC_STEPS];
         var minutes = metrics[DailySnapshot.METRIC_ACTIVE_MINUTES];
+        var stepsLine = text.steps(steps, stepsGoal);
         drawLine(dc, 38, Graphics.FONT_TINY, MetricPalette.STEPS,
-            HomeFormat.steps(steps, stepsGoal), HomeFormat.steps(steps, 0));
+            fits(dc, 38, Graphics.FONT_TINY, stepsLine) ? stepsLine : text.steps(steps, 0));
+        var minutesLine = text.minutes(minutes, minutesGoal);
         drawLine(dc, 53, Graphics.FONT_TINY, MetricPalette.MINUTES,
-            HomeFormat.minutes(minutes, minutesGoal), HomeFormat.minutes(minutes, 0));
+            fits(dc, 53, Graphics.FONT_TINY, minutesLine) ? minutesLine : text.minutes(minutes, 0));
         drawLine(dc, 68, Graphics.FONT_TINY, MetricPalette.DISTANCE,
-            DisplayUnits.distance(metrics[DailySnapshot.METRIC_DISTANCE_CM]), null);
+            text.distance(metrics[DailySnapshot.METRIC_DISTANCE_CM]));
         drawLine(dc, 83, Graphics.FONT_TINY, MetricPalette.CALORIES,
-            SnapshotFormat.groupDigits(metrics[DailySnapshot.METRIC_CALORIES], SnapshotFormat.thousandsSeparator())
-                + " " + WatchUi.loadResource($.Rez.Strings.UnitCalories),
-            null);
+            text.calories(metrics[DailySnapshot.METRIC_CALORIES]));
     }
 
-    //! One centred line at `percent` of the height. When `text` does not fit
-    //! the dial at that height, `shorter` (the figure without its goal) is
-    //! drawn instead.
+    //! Whether `text` fits the dial at `percent` of the height. A figure that
+    //! does not is drawn without its goal.
+    private function fits(dc as Dc, percent as Number, font as Graphics.FontType, text as String) as Boolean {
+        var height = dc.getHeight();
+        var available = HomeFormat.lineWidth(dc.getWidth(), height, height * percent / 100, _isRound) * 90 / 100;
+        return dc.getTextWidthInPixels(text, font) <= available;
+    }
+
+    //! One centred line at `percent` of the height.
     private function drawLine(
         dc as Dc,
         percent as Number,
         font as Graphics.FontType,
         color as Graphics.ColorType,
-        text as String,
-        shorter as String?
+        text as String
     ) as Void {
-        var width = dc.getWidth();
-        var height = dc.getHeight();
-        var y = height * percent / 100;
-        var shown = text;
-        if (shorter != null) {
-            var available = HomeFormat.lineWidth(width, height, y, isRound()) * 90 / 100;
-            if (dc.getTextWidthInPixels(text, font) > available) {
-                shown = shorter;
-            }
-        }
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(width / 2, y, font, shown, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-    }
-
-    private function isRound() as Boolean {
-        return System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
+        dc.drawText(dc.getWidth() / 2, dc.getHeight() * percent / 100, font, text,
+            Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

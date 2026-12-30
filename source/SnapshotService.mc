@@ -48,6 +48,18 @@ module SnapshotStore {
         return -1;
     }
 
+    //! The generation of `metrics`. Written only when they moved: most
+    //! wake-ups find the same figures, and every write wears the flash
+    //! (foulee#791).
+    function advance(metrics as Array<Number>) as Number {
+        var previous = loadGeneration();
+        var generation = DailySnapshot.nextGeneration(metrics, loadMetrics(), previous);
+        if (generation != previous) {
+            save(metrics, generation);
+        }
+        return generation;
+    }
+
     function save(metrics as Array<Number>, generation as Number) as Void {
         SafeStorage.set(KEY_METRICS, metrics as Storage.ValueType);
         SafeStorage.set(KEY_GENERATION, generation);
@@ -118,10 +130,8 @@ class SnapshotConnectionListener extends Communications.ConnectionListener {
 (:background)
 function publishSnapshot() as Void {
     var metrics = DailySnapshot.readMetrics($.readActivityInfo());
-    var previous = SnapshotStore.loadMetrics();
-    var generation = DailySnapshot.nextGeneration(metrics, previous, SnapshotStore.loadGeneration());
+    var generation = SnapshotStore.advance(metrics);
     var alreadyDelivered = (generation == SnapshotStore.loadDeliveredGeneration());
-    SnapshotStore.save(metrics, generation);
 
     if (alreadyDelivered || !(Toybox has :Communications) || !$.isPhoneReachable()) {
         $.endSnapshotService();
