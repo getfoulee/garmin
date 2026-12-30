@@ -57,7 +57,7 @@ module PhoneSync {
     }
 
     function save(state as Dictionary<String, Number or Boolean or String>) as Void {
-        Storage.setValue(KEY_STATE, state as Storage.ValueType);
+        SafeStorage.set(KEY_STATE, state as Storage.ValueType);
     }
 
     //! The last state the phone sent, or null before the first one: the watch

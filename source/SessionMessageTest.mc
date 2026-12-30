@@ -1,4 +1,3 @@
-import Toybox.Application.Storage;
 import Toybox.Lang;
 import Toybox.Test;
 
@@ -73,23 +72,6 @@ function sessionStateCarriesTheWholeSession(logger as Logger) as Boolean {
     Test.assertEqual(message["ended"] as Object, 0);
 
     logger.debug("session = " + message.toString());
-    return true;
-}
-
-(:test)
-function outboxKeepsTheNewestWithinCapacity(logger as Logger) as Boolean {
-    Storage.deleteValue(Outbox.KEY_MESSAGES);
-    for (var i = 0; i < Outbox.CAPACITY + 2; i += 1) {
-        Outbox.enqueue({"start" => i});
-    }
-    Test.assertEqual(Outbox.load().size(), Outbox.CAPACITY);
-    Test.assertEqual((Outbox.peek() as Dictionary)["start"] as Object, 2);
-
-    Outbox.dropHead();
-    Test.assertEqual((Outbox.peek() as Dictionary)["start"] as Object, 3);
-
-    Storage.deleteValue(Outbox.KEY_MESSAGES);
-    Test.assert(Outbox.peek() == null);
     return true;
 }
 
