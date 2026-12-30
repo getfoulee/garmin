@@ -104,7 +104,7 @@ function outboxSurvivesAFullStorage(logger as Logger) as Boolean {
         filler.add(i);
     }
     var written = 0;
-    while (written < 200 && SafeStorage.set("filler" + written, filler)) {
+    while (written < 200 && SafeStorage.set("filler" + written, filler as Storage.ValueType)) {
         written += 1;
     }
     logger.debug("fillers: " + written);
