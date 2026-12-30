@@ -1,0 +1,83 @@
+name: Contract copies
+
+# The iPhone and Android apps test against their own copy of contract/. This
+# opens an issue here when a copy no longer matches, and closes it once they
+# all do. An issue rather than a pull request: this repository's token cannot
+# write in the others, and a token that could is one more secret to renew.
+on:
+  push:
+    branches: [main]
+    paths:
+      - contract/**
+      - tools/check_contract_copies.sh
+      - .github/workflows/contract-copies.yml
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: contract-copies
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  compare:
+    name: Compare the copies
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: getfoulee/foulee
+          path: .copies/foulee
+          sparse-checkout: FouleeDomainTests/References/Garmin
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: getfoulee/android
+          path: .copies/android
+          sparse-checkout: contract/garmin
+          persist-credentials: false
+
+      - name: Compare, then open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Copy the contract to the phone apps again
+        run: |
+          set -euo pipefail
+          drift=0
+          ./tools/check_contract_copies.sh .copies/foulee .copies/android > drift.md || drift=$?
+          [ "$drift" -le 1 ] || exit "$drift"
+          issue=$(gh issue list --state open --author "app/github-actions" --limit 100 --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+
+          if [ "$drift" -eq 0 ]; then
+            echo "Every copy matches the contract." | tee -a "$GITHUB_STEP_SUMMARY"
+            [ -z "$issue" ] || gh issue close "$issue" --comment "Every copy matches the contract again."
+            exit 0
+          fi
+
+          {
+            echo "These copies no longer match \`contract/\` at ${GITHUB_SHA:0:7}:"
+            echo
+            cat drift.md
+            echo
+            echo "Copy \`contract/cases/*.json\` to \`FouleeDomainTests/References/Garmin/\` in getfoulee/foulee,"
+            echo "and the same files with \`contract/app-ids.json\` to \`contract/garmin/\` in getfoulee/android."
+            echo "Then update the commit named in the README of each folder."
+            echo
+            echo "This issue closes by itself at the next check once they match."
+          } > body.md
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$issue" ]; then
+            gh issue create --title "$TITLE" --body-file body.md
+          else
+            gh issue edit "$issue" --body-file body.md
+          fi
