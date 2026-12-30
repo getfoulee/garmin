@@ -49,12 +49,12 @@ module SnapshotStore {
     }
 
     function save(metrics as Array<Number>, generation as Number) as Void {
-        Storage.setValue(KEY_METRICS, metrics as Storage.ValueType);
-        Storage.setValue(KEY_GENERATION, generation);
+        SafeStorage.set(KEY_METRICS, metrics as Storage.ValueType);
+        SafeStorage.set(KEY_GENERATION, generation);
     }
 
     function markDelivered(generation as Number) as Void {
-        Storage.setValue(KEY_DELIVERED_GENERATION, generation);
+        SafeStorage.set(KEY_DELIVERED_GENERATION, generation);
     }
 }
 

@@ -136,6 +136,6 @@ module SportCatalog {
     }
 
     function remember(sport as Number) as Void {
-        Storage.setValue(KEY_LAST, sport);
+        SafeStorage.set(KEY_LAST, sport);
     }
 }

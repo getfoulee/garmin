@@ -71,7 +71,7 @@ module PoolLength {
     }
 
     function remember(meters as Float) as Void {
-        Storage.setValue(KEY_LAST, meters);
+        SafeStorage.set(KEY_LAST, meters);
     }
 
     //! `value` as a pool length, null outside the picker's range.

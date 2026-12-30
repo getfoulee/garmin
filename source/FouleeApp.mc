@@ -35,6 +35,7 @@ class FouleeApp extends Application.AppBase {
     function getInitialView() as [Views] or [Views, InputDelegates] {
         _hasViews = true;
         listenToPhone();
+        Outbox.shrink();
         ComplicationFeed.publish();
         return [new $.FouleeView(), new $.HomeDelegate()];
     }
