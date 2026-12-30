@@ -3,7 +3,9 @@ import Toybox.Lang;
 
 //! Writes that a full Storage refuses rather than crash on. The system throws
 //! when a value does not fit, and an exception nobody catches closes the app:
-//! at the end of a session, that lost the session (foulee#782).
+//! at the end of a session, that lost the session (foulee#782). It does not
+//! help with a value of tens of kilobytes, which runs out of memory instead,
+//! and that nothing catches: what is written must stay small.
 (:background :glance)
 module SafeStorage {
 

@@ -97,21 +97,28 @@ function outboxDropsTheMessageSentAndNoOther(logger as Logger) as Boolean {
 }
 
 (:test)
-function safeStorageRefusesWhatDoesNotFit(logger as Logger) as Boolean {
-    var key = "safeStorageTest";
-    Test.assert(SafeStorage.set(key, 1));
-    // Past the 32 KB a value may take, once written: the same block repeated
-    // stays small in the memory of the test.
-    var block = [] as Array<Number>;
+function outboxSurvivesAFullStorage(logger as Logger) as Boolean {
+    Storage.deleteValue(Outbox.KEY_MESSAGES);
+    var filler = [] as Array<Number>;
     for (var i = 0; i < 1000; i += 1) {
-        block.add(i);
+        filler.add(i);
     }
-    var tooBig = [] as Array<Array<Number>>;
-    for (var i = 0; i < 8; i += 1) {
-        tooBig.add(block);
+    var written = 0;
+    while (written < 200 && SafeStorage.set("filler" + written, filler)) {
+        written += 1;
     }
-    Test.assert(!SafeStorage.set(key, tooBig as Storage.ValueType));
-    Test.assertEqual(Storage.getValue(key) as Object, 1);
-    Storage.deleteValue(key);
+    logger.debug("fillers: " + written);
+
+    // Would throw, and close the app, without SafeStorage.
+    Outbox.enqueue(OutboxFixture.summary(1));
+    Outbox.enqueue(OutboxFixture.summary(2));
+    var kept = Outbox.load().size();
+
+    for (var i = 0; i < written; i += 1) {
+        Storage.deleteValue("filler" + i);
+    }
+    Storage.deleteValue(Outbox.KEY_MESSAGES);
+    Test.assertMessage(written < 200, "Storage never filled up");
+    logger.debug("kept: " + kept);
     return true;
 }
