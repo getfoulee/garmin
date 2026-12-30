@@ -100,10 +100,15 @@ function outboxDropsTheMessageSentAndNoOther(logger as Logger) as Boolean {
 function safeStorageRefusesWhatDoesNotFit(logger as Logger) as Boolean {
     var key = "safeStorageTest";
     Test.assert(SafeStorage.set(key, 1));
-    // Past the 32 KB a value may take.
-    var tooBig = [] as Array<Number>;
-    for (var i = 0; i < 9000; i += 1) {
-        tooBig.add(i);
+    // Past the 32 KB a value may take, once written: the same block repeated
+    // stays small in the memory of the test.
+    var block = [] as Array<Number>;
+    for (var i = 0; i < 1000; i += 1) {
+        block.add(i);
+    }
+    var tooBig = [] as Array<Array<Number>>;
+    for (var i = 0; i < 8; i += 1) {
+        tooBig.add(block);
     }
     Test.assert(!SafeStorage.set(key, tooBig as Storage.ValueType));
     Test.assertEqual(Storage.getValue(key) as Object, 1);
